@@ -66,10 +66,8 @@ int main() {
 		graph.push_back(line);
 	}
 
-
 	std::cout << part1(graph) << std::endl; 
 	std::cout << part2(graph) << std::endl; 
-
 	
 	return 0;
 }
