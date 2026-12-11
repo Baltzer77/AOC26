@@ -105,23 +105,31 @@ void part1(const std::vector<Instruction>& ins) {
 	std::cout << "Part 1: " << acc << std::endl;
 }
 
+struct Interval {
+	int64_t low;
+	int64_t high;
+};
 // acc' = acc + X => acc = acc' - X
 // acc' = X - acc => acc = X - acc'
 
-int64_t reverseApply(const Instruction& i, int64_t val) {
+Interval reverseApply(const Instruction& i, Interval val) {
 	if (i.op == Op::PLUS) {
-		return val - i.val;
+		return {val.low - i.val, val.high - i.val};
 	} else {
-		return i.val - val;
+		return {i.val - val.high, i.val - val.low}; 
 	}
 }
 
-// DOESN'T WORK NEED TO SOMEHOW COMPACT THE LISTS FOR EACH LOOP
-// PROBABLY USING INTERVALS IN SOME SENSE IT SEEMS MUST OF VALID NUMBERS
-// ARE CONTIGUOUS
+void printIntervals(const std::vector<Interval>& intervals) {
+	for(auto [low, high] : intervals) {
+		std::cout << "[" << low <<  ", " <<  high << "], ";
+	}
+	std::cout << std::endl;
+}
+
 void part2(const std::vector<Instruction>& ins) {
-	std::vector<int64_t> current_vals{2026};
-	std::vector<int64_t> next_vals;
+	std::vector<Interval> current_vals{{2026, 2026}};
+	std::vector<Interval> next_vals;
 
 	for (int idx = ins.size() - 1; idx>= 0; idx--) {
 		auto& i = ins[idx];
@@ -135,28 +143,62 @@ void part2(const std::vector<Instruction>& ins) {
 			}
 
 			// if cond we need to check if val breaks cond then add val.
-
-			if(i.cond->less && val >= i.cond->val) { 
-				next_vals.push_back(val);
-			} else if (!i.cond->less && val <= i.cond->val) {
-				next_vals.push_back(val);
+			if(i.cond->less && val.high >= i.cond->val) { 
+				auto low = i.cond->val > val.low ? i.cond->val : val.low;
+				next_vals.emplace_back(low, val.high);
+			} else if (!i.cond->less && val.low <= i.cond->val) {
+				auto high = i.cond->val < val.high ? i.cond->val : val.high;
+				next_vals.emplace_back(val.low, high);
 			}
 
 			// Otherwise find value that creates val and check if it passes condition
 			auto candidate = reverseApply(i, val);
-			if(checkCond(i.cond, candidate)) {
-				next_vals.push_back(candidate);
+			if(i.cond->less) {
+				if(candidate.high < i.cond->val) {
+					next_vals.push_back(candidate);
+				} else if(candidate.low < i.cond->val) {
+					next_vals.emplace_back(candidate.low, i.cond->val - 1);
+				}
+			} else {
+				if(candidate.low > i.cond->val) {
+					next_vals.push_back(candidate);
+				} else if(candidate.high > i.cond->val) {
+					next_vals.emplace_back(i.cond->val + 1, candidate.high);
+				}
 			}
 		}
 
 		std::swap(current_vals, next_vals);
 		next_vals.clear();
+
+		std::sort(current_vals.begin(), current_vals.end(), [](const Interval& a, const Interval& b) {
+			return a.low < b.low;
+		});
+
+		// merge
+		int64_t cur_highest = current_vals[0].high;
+		int64_t cur_lowest = current_vals[0].low;
+		std::vector<Interval> res;
+
+		for(int i = 1; i < current_vals.size(); i++) {
+			if (current_vals[i].low > cur_highest + 1) {
+				res.emplace_back(cur_lowest, cur_highest);
+				cur_lowest = current_vals[i].low;
+				cur_highest = current_vals[i].high;
+			} else {
+				cur_highest = std::max(cur_highest, current_vals[i].high);
+			}
+		}
+
+		res.emplace_back(cur_lowest, cur_highest);
+		current_vals = std::move(res);
 	}
 
-	for(auto val : current_vals) {
-		std::cout << val << ", ";
+	int64_t count = 0; 
+	for(auto [low, high] : current_vals) {
+		count += high - low + 1; 
 	}
-	std::cout << "\nPart 2: " << current_vals.size() << std::endl;
+	std::cout << "Part 2: " << count << std::endl;
 }
 
 int main() {
