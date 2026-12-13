@@ -326,7 +326,7 @@ int main() {
 	seen_t seen;
 
 	seen_t solved;
-	size_t lastCount = 0;
+	int lastCount = 0;
 
 	std::vector<std::string> keys;
 	keys.reserve(graph.size());

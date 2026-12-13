@@ -17,7 +17,7 @@ using grid_t = std::vector<std::string>;
 int n, m;
 int totalAmount = 0;
 
-enum Direction : size_t {
+enum Direction : int {
 	NORTH = 0, 
 	EAST,
 	SOUTH,

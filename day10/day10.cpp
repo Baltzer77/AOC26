@@ -17,7 +17,7 @@ using grid_t = std::vector<std::string>;
 using edge_t = std::vector<std::array<int,4>>;
 using dist_t = std::vector<int>;
 
-enum Direction : size_t {
+enum Direction : int {
 	NORTH = 0, 
 	EAST,
 	SOUTH,
@@ -70,7 +70,7 @@ edge_t generateEdges(const grid_t& grid) {
 	return edges;
 }
 
-struct Node {
+struct BFSNode {
 	int pos;
 	int length;
 };
@@ -79,12 +79,12 @@ int walkGrid(grid_t grid) {
 	int n = grid.size();
 	int m = grid[0].size();
 
-	std::deque<Node> q;
+	std::deque<BFSNode> q;
 	for(int y = 1; y < n; y++) {
 		for(int x = 1; x < m; x++) {
 			if(grid[y][x] != '@') continue;
 
-			q.push_back(Node{
+			q.push_back(BFSNode{
 				.pos = y * m + x,
 				.length = 0,
 			});
@@ -113,7 +113,7 @@ int walkGrid(grid_t grid) {
 
 			grid[newY][newX] = 'X';
 
-			q.push_back(Node{
+			q.push_back(BFSNode{
 				.pos = newPos,
 				.length = length + 1
 			});
@@ -146,13 +146,13 @@ std::vector<int> findDistances(grid_t grid, edge_t& edges) {
 
 	std::vector<int> res(n * m, 1000000000);
 
-	std::deque<Node> q;
+	std::deque<BFSNode> q;
 	for(int y = 1; y < n; y++) {
 		for(int x = 1; x < m; x++) {
 			if(grid[y][x] != 'S') continue;
 
 			int pos = y * m + x;
-			q.push_back(Node{
+			q.push_back(BFSNode{
 				.pos = pos,
 				.length = 0,
 			});
@@ -179,7 +179,7 @@ std::vector<int> findDistances(grid_t grid, edge_t& edges) {
 
 			grid[newY][newX] = 'X';
 			res[newPos] = length + 1;
-			q.push_back(Node{
+			q.push_back(BFSNode{
 				.pos = newPos,
 				.length = length + 1
 			});
